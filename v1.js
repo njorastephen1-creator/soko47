@@ -1,15 +1,24 @@
 import fs from 'fs';
-const c = fs.readFileSync('src/routes/vendor.tsx', 'utf8');
-const lines = c.split('\n');
+const get = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
 
-console.log('--- lines mentioning unit ---');
-lines.forEach((l, i) => { if (/unit/i.test(l)) console.log((i + 1) + ': ' + l.trim()); });
+const orders = get('src/routes/_authenticated/orders.tsx');
+const auth = get('src/routes/auth.tsx');
+const chrome = get('src/components/site-chrome.tsx');
+const index = get('src/routes/index.tsx');
+const sms = get('api/sms.js');
 
-console.log('\n--- context around the Unit label ---');
-const idx = lines.findIndex((l) => l.includes('Unit'));
-if (idx >= 0) {
-  console.log(lines.slice(Math.max(0, idx - 8), idx + 20).map((l, j) => (Math.max(0, idx - 8) + j + 1) + ': ' + l).join('\n'));
+console.log('=== PRE-LAUNCH CHECKLIST ===');
+console.log('1. Reviews flow (typo fixed + rate card):', (!orders.includes('};n  const remove') && orders.includes('Rate this trader')) ? 'OK' : 'MISSING');
+console.log('2. Consent checkbox at signup:', auth.includes('setAgree') ? 'OK' : 'MISSING');
+console.log('3. Footer legal links centered:', (chrome.includes('justify-center') && chrome.includes('/terms')) ? 'OK' : 'MISSING');
+console.log('4. Trending rail on home:', index.toLowerCase().includes('trending') ? 'OK' : 'MISSING');
+
+console.log('5. Emojis left in UI:');
+let found = false;
+for (const [n, c] of [['orders', orders], ['index', index], ['auth', auth], ['chrome', chrome]]) {
+  const m = c.match(/[\u{1F300}-\u{1FAFF}]/u);
+  if (m) { console.log('   -', n, '→', m[0]); found = true; }
 }
+if (!found) console.log('   none');
 
-console.log('\n--- useState lines ---');
-lines.forEach((l, i) => { if (l.includes('useState')) console.log((i + 1) + ': ' + l.trim()); });
+console.log('\n6. api/sms.js:', sms ? 'EXISTS (' + sms.length + ' bytes)' : 'MISSING');

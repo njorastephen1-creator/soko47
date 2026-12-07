@@ -94,7 +94,7 @@ function Home() {
       {(trending || []).length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-12">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl font-bold">🔥 Trending this week</h2>
+            <h2 className="font-display text-2xl font-bold">Trending this week</h2>
             <Link to="/browse" className="text-xs font-medium text-accent-deep hover:underline">View all</Link>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">What Kenya is liking right now</p>

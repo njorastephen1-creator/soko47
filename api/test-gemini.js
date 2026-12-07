@@ -1,12 +1,12 @@
 export default async function handler(req, res) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return res.status(500).json({ error: "GEMINI_API_KEY not set in Vercel" });
+  if (!key) return res.status(500).json({ error: "GEMINI_API_KEY not set" });
 
-  // Switch to the stable 1.5 Flash model
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+  // Use the newest, most reliable model
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
   
   const body = {
-    contents: [{ parts: [{ text: "Say a one-line greeting to Soko47, a Kenyan marketplace." }] }]
+    contents: [{ parts: [{ text: "What is 2+2? Reply with just the number." }] }]
   };
 
   try {
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     if (reply) {
       res.status(200).json({ ok: true, reply });
     } else {
-      // If no text, show us the raw error so we know why
+      // If no text, show us the raw response so we can see why
       res.status(200).json({ ok: false, raw_response: data });
     }
   } catch (e) {

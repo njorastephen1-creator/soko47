@@ -2,37 +2,40 @@ export default async function handler(req, res) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(500).json({ error: "GEMINI_API_KEY not set" });
 
-  // READ FIRST: get the real model list, no filtering
-  const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}&pageSize=100`);
-  const list = await listRes.json();
-  const all = list.models || [];
-  const names = all.map(m => String(m.name).replace("models/", ""));
-
+  const model = "gemini-3.8-flash";
   const body = { contents: [{ parts: [{ text: "What is 2+2? Reply with just the number." }] }] };
-  const tried = [];
+  
+  // Try both v1beta and v1 endpoints just in case
+  const urls = [
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+    `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${key}`
+  ];
 
-  for (const m of names.slice(0, 10)) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      const data = await r.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (reply) return res.status(200).json({ ok: true, model: m, reply });
-      tried.push(`${m}: ${data?.error?.status || "no text"}`);
-    } catch (e) {
-      tried.push(`${m}: fetch error`);
+  let lastError = null;
+
+  // Try up to 4 times total (2 URLs x 2 retries) to beat the 503 traffic jam
+  for (const url of urls) {
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await r.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        
+        if (reply) {
+          return res.status(200).json({ ok: true, model, reply, endpoint: url.includes("v1beta") ? "v1beta" : "v1" });
+        }
+        lastError = data?.error?.message || "no text";
+      } catch (e) {
+        lastError = e.message;
+      }
+      // Wait 2 seconds before retrying to let Google's servers cool down
+      if (i < 1) await new Promise(r => setTimeout(r, 2000)); 
     }
-    await new Promise(r => setTimeout(r, 1000));
   }
 
-  res.status(200).json({
-    ok: false,
-    model_count: names.length,
-    available_models: names.slice(0, 12),
-    first_model_raw: all[0],
-    tried
-  });
+  res.status(200).json({ ok: false, model, last_error: lastError });
 }

@@ -2,8 +2,8 @@ export default async function handler(req, res) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(500).json({ error: "GEMINI_API_KEY not set" });
 
-  // Try each model in order; use the first one that actually replies.
-  const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
+  // Try the most stable, battle-tested models first
+  const MODELS = ["gemini-1.5-pro", "gemini-pro", "gemini-1.5-flash"];
   const body = { contents: [{ parts: [{ text: "What is 2+2? Reply with just the number." }] }] };
 
   const attempts = [];
